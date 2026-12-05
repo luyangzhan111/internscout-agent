@@ -27,6 +27,8 @@ job ingestion
 - Current release line: `main` / `v1.1.0`。
 - PR #14 已 merge into `main`；PR merge commit 为 `16313c1`，merged feature head 为 `bfc3fd5`，merge tree 与 reviewed feature tree 一致。
 - Stage 24 P0 经 [PR #15](https://github.com/luyangzhan111/internscout-agent/pull/15) 合入 `main`（`1cf1b04`），合并后的 Python 与 Docker 验证均通过。
+- Stage 24 收尾经 [PR #16](https://github.com/luyangzhan111/internscout-agent/pull/16) 合入 `main`（`f5a750f`），合并后 [Python 与 Docker CI](https://github.com/luyangzhan111/internscout-agent/actions/runs/47496510880) 均通过。
+- 项目自有代码及文档采用 [MIT License](LICENSE)，第三方依赖和外部内容遵循各自许可及权利要求。
 - FastAPI application metadata version 仍为 `0.1.0`；当前工作区包含 Stage 14–24，尚未发布新版本。
 
 ## 2. Current Stage Status
@@ -46,7 +48,7 @@ job ingestion
 - Stage22: 学历研究生/硕博/并列集合及共同在读范围修复，规则`stage22-rules-v1`；待确认排序支持独立理由/目标/技能/原文，版本`direction-support-v4`兼容v1/v2/v3。三批80岗转回归，新28岗/15主体/280标签先盲标全量复核后四组比较，见`docs/tasks/stage-22-degree-uncertain-ranking.md`及`docs/evaluations/stage22-analysis.md`。
 - Stage23: 学历分支能力与申请人门槛分离，明确学生身份、更高学历及证书状态保守核对；本岗混合/远程形式细化city，范围不明待确认、明确到岗与地域限制仍严格。资格`stage23-rules-v1`，排序继续v4；原108岗/912对转回归，新33岗/16主体/330对先盲标全量复核再四组比较。见`docs/tasks/stage-23-education-work-location.md`及`docs/evaluations/stage23-analysis.md`。
 
-- Stage 24: P0 本地试用已合并。收尾候选包含手动导入后的单岗核对、保留按页草稿，以及独立实习月数和每周到岗要求的规则修复（`stage24-rules-v1`）。历史 1,232 对资格回归有 26 对时长结果恢复为原标签，其余四维逐项内容一致；两条真实岗位快照完成三次自动化界面判断。独立首次用户体验及正式 Release 待完成。见 `docs/tasks/stage-24-local-pilot.md`。
+- Stage 24: P0 本地试用与收尾均已合并。包含手动导入后的单岗核对、保留按页草稿，以及独立实习月数和每周到岗要求的规则修复（`stage24-rules-v1`）。历史 1,232 对资格回归有 26 对时长结果恢复为原标签，其余四维逐项内容一致；两条真实岗位快照完成三次自动化界面判断。MIT 许可证已确定，独立首次用户体验及正式 Release 待完成。见 `docs/tasks/stage-24-local-pilot.md`。
 
 ## 3. Current Capabilities
 
@@ -282,7 +284,7 @@ Docker Compose 当前真实状态：
 
 ## 9. Current Test Baseline
 
-Stage 24 收尾候选（2026-12-05）：完整工作区离线回归 2,466 项通过；历史 1,232 对资格回放及两条真实快照试走见 [Stage 24 验收](docs/tasks/stage-24-local-pilot.md)。主分支 CI 仍以 PR #15 合并结果为准。
+Stage 24 收尾（2026-12-05）：完整工作区离线回归 2,466 项通过；历史 1,232 对资格回放及两条真实快照试走见 [Stage 24 验收](docs/tasks/stage-24-local-pilot.md)。PR #16 合并后主分支 CI 通过。
 
 Stage 18 目标方向与核心技能验收（2026-11-17，未发布）：
 
@@ -360,7 +362,7 @@ Post-merge `main` validation：
 - Full local rerun collected 710 tests：618 passed，0 failed，92 errors；errors 来自 Windows temporary-directory / SQLite ACL，分类为 CLASS D local environment issue，不是 product regression。
 - Local `docker compose build` 未取得新的成功 evidence；Docker Desktop Linux engine / buildx local access failure 分类为 CLASS D local environment issue，不是 product blocker。
 
-`710 passed` 是正式 Release `v1.1.0` 的历史回归记录。当前主分支 Stage 24 P0 的 GitHub CI Python 为 `2411 passed, 19 skipped`，Docker 构建及启动健康检查通过。收尾候选的最新工程验收见 `docs/tasks/stage-24-local-pilot.md`。
+`710 passed` 是正式 Release `v1.1.0` 的历史回归记录。当前主分支 Stage 24 的 GitHub CI Python 为 `2447 passed, 19 skipped`，Docker 构建及启动健康检查通过。最新工程验收见 `docs/tasks/stage-24-local-pilot.md`。
 
 ## 10. Known Limitations and Explicit Non-goals
 
