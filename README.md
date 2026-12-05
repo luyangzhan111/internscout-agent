@@ -6,10 +6,11 @@
 [![Release](https://img.shields.io/github/v/release/luyangzhan111/internscout-agent)](https://github.com/luyangzhan111/internscout-agent/releases/tag/v1.1.0)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Agent%20Backend-green)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Current portfolio release: `v1.1.0`**
 
-Stage 24 P0 已合入主分支。上手流程无需 DeepSeek 或 embedding 密钥。Stage 24 收尾候选增加导入后单岗核对与独立实习月数判断。[试用范围与验收](docs/tasks/stage-24-local-pilot.md)
+Stage 24 已合入主分支。上手流程无需 DeepSeek 或 embedding 密钥，支持导入后单岗核对与独立实习月数判断。[试用范围与验收](docs/tasks/stage-24-local-pilot.md)
 
 ## Quick Start
 
@@ -42,7 +43,7 @@ python -m venv .venv
 
 ## Stage 14–24
 
-Stage 14–23 的代码已随 Stage 24 P0 合入 `main`，以下为主分支试用功能。正式 Release 仍为 `v1.1.0`。
+Stage 14–24 的代码已合入 `main`，以下为主分支试用功能。正式 Release 仍为 `v1.1.0`。
 
 **Stage 14：真实岗位导入与更新。**
 启动后选择“岗位库”或“导入与更新”，可无需模型浏览岗位、粘贴真实 JD、限量刷新 OPPO、更新已有岗位并查看运行记录。
@@ -75,7 +76,7 @@ Stage 14–23 的代码已随 Stage 24 P0 合入 `main`，以下为主分支试�
 **Stage23：复杂学历分支与混合工作地点。**
 区分共同招募学历和分支能力说明，明确学生身份仍核对；混合办公的异地权限不明时保留待确认，明确到岗、远程否定和地域限制仍严格。原108岗/912对标签保留回归，另补33条官网岗位、16主体、330对盲标并全量交叉复核；四组离线比较分开解释学历和地点变化，方向/技能/排序公式保持。[任务与验收](docs/tasks/stage-23-education-work-location.md) · [结果与限制](docs/evaluations/stage23-analysis.md)
 
-**Stage24：本地试用与收尾候选。**
+**Stage24：本地试用与收尾。**
 从空库导入 JD 后直接核对单岗。规则版本 `stage24-rules-v1` 对明确、独立的连续实习月数要求进行比较，同时保留每周到岗原文与人工核对提醒。原有 1,232 对历史标注回归中，26 条实习时长判断恢复为标签结果，其他四维逐项内容一致。[验收与限制](docs/tasks/stage-24-local-pilot.md)
 
 ## Product Preview
@@ -872,4 +873,8 @@ Docker Compose validation     PASS
 
 ## Project Status
 
-GitHub 上当前正式 Release 为 `v1.1.0`。Stage 14–23 与 Stage 24 P0 已合入主分支，Stage 24 收尾候选及测试记录见 [Stage 24](docs/tasks/stage-24-local-pilot.md)。
+GitHub 上当前正式 Release 为 `v1.1.0`。Stage 14–24 已合入主分支，测试记录见 [Stage 24](docs/tasks/stage-24-local-pilot.md)。
+
+## License
+
+InternScout Agent's original code and documentation are licensed under the [MIT License](LICENSE). Third-party dependencies and content remain subject to their respective licenses and terms. Job descriptions obtained from external recruitment websites remain subject to the rights of their respective holders.
