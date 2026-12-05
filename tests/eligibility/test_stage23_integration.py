@@ -9,7 +9,7 @@ def test_branch_and_hybrid_are_visible_together():
     result = evaluate_eligibility(source, EligibilityProfile(
         degree='master', degree_status='enrolled', acceptable_cities=['北京']))
     checks = {c.dimension: c for c in result.checks}
-    assert result.rules_version == 'stage23-rules-v1'
+    assert result.rules_version == 'stage24-rules-v1'
     assert checks['degree'].status == 'met'
     assert checks['degree'].notes
     assert checks['city'].status == 'unknown'

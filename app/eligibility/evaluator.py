@@ -13,7 +13,7 @@ from app.eligibility.contracts import (
 from app.schemas.job_response import JobRead
 
 
-RULES_VERSION = "stage23-rules-v1"
+RULES_VERSION = "stage24-rules-v1"
 DIMENSIONS: tuple[Dimension, ...] = (
     "graduation_year", "degree", "experience", "city", "internship_duration"
 )
@@ -205,6 +205,20 @@ def _evaluate_degree(
     return check
 
 
+def _independent_attendance(required: list[ConditionRule], uncertain: list[ConditionRule]) -> bool:
+    from app.eligibility.extractor import is_standalone_attendance, is_standalone_duration
+
+    return bool(required and uncertain) and all(
+        len(rule.evidence) == 1 and is_standalone_duration(rule.evidence[0].text)
+        for rule in required
+    ) and all(
+        rule.operator == "unknown" and not _unrelated_values(rule)
+        and rule.min_months is None and rule.max_months is None
+        and len(rule.evidence) == 1 and is_standalone_attendance(rule.evidence[0].text)
+        for rule in uncertain
+    )
+
+
 def _evaluate_dimension(
     job: JobRead, profile: EligibilityProfile, dimension: Dimension,
     rules: list[ConditionRule], malformed: bool = False,
@@ -259,7 +273,11 @@ def _evaluate_dimension(
     if invalid:
         check.reason = "条件或原文引用无法核验，不能据此作确定判断。"
         return _pending(check, "interpretation_uncertain", "打开岗位来源核对完整原文；必要时更新岗位信息后重新判断。")
-    if uncertain and dimension != "degree":
+    attendance = (dimension == "internship_duration" and not unrestricted
+                  and _independent_attendance(required, uncertain))
+    if attendance:
+        check.notes.append("每周到岗天数尚未核对，请根据自己的出勤安排核对原文要求。")
+    if uncertain and dimension != "degree" and not attendance:
         check.reason = "原文存在含糊或当前无法可靠解析的条件，需要进一步确认。"
         return _pending(check, "interpretation_uncertain", f"请结合完整原文向招聘方确认{_LABELS[dimension]}的具体要求。")
     if unrestricted:
@@ -335,6 +353,14 @@ def _evaluate_dimension(
             check.reason = "填写的可实习时长超过岗位期限上界，需要确认能否按岗位期限安排。"
             return _pending(check, "interpretation_uncertain", "请确认你能否按岗位期限缩短实习安排，并向招聘方核实是否接受。")
         matches = allowed[0] <= candidate <= allowed[1]
+        if attendance:
+            if not matches:
+                check.status = "not_met"
+                check.reason = "填写的可实习月数低于原文明示下限，每周到岗要求仍需另外核对。"
+                return check
+            check.status = "met"
+            check.reason = "填写的可实习月数符合原文明示条件，每周到岗要求尚未确认。"
+            return check
     else:
         matches = candidate in allowed
     check.status = "met" if matches else "not_met"

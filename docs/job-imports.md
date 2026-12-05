@@ -1,6 +1,6 @@
 # 岗位库：真实导入与更新
 
-本功能是当前工作区的 Stage 14 改动，尚未发布为新版本。开发任务与验收见 [任务清单](tasks/stage-14-real-job-ingestion.md)。
+本功能在 Stage 14 实现，已随 Stage 24 P0 合入主分支。开发任务与验收见 [任务清单](tasks/stage-14-real-job-ingestion.md)。
 
 ## 开始使用
 

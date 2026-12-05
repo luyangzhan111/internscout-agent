@@ -19,7 +19,7 @@ def job(text):
 def degree_check(text, **candidate):
     source = job(text)
     result = evaluate_eligibility(source, EligibilityProfile(**candidate))
-    assert result.rules_version == "stage23-rules-v1" == RULES_VERSION
+    assert result.rules_version == RULES_VERSION
     for check in result.checks:
         for evidence in check.evidence:
             assert getattr(source, evidence.field)[evidence.start:evidence.end] == evidence.text

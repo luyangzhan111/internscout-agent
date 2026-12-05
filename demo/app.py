@@ -15,10 +15,20 @@ from demo.ui import install_design_system, render_brand
 
 
 _PAGE_KEY = "workspace_page"
+_ELIGIBILITY_JOB_KEY = "workspace_eligibility_job_id"
 
 
 def _open_imports() -> None:
     st.session_state[_PAGE_KEY] = "导入与更新"
+
+
+def _open_eligibility(job_id: int) -> None:
+    st.session_state[_ELIGIBILITY_JOB_KEY] = job_id
+    st.session_state[_PAGE_KEY] = "投递条件"
+
+
+def _clear_eligibility_job() -> None:
+    st.session_state.pop(_ELIGIBILITY_JOB_KEY, None)
 
 
 def _build_user_message(
@@ -96,10 +106,17 @@ def main() -> None:
     with st.container(key="workspace_nav"):
         page = st.radio(
             "功能", ["岗位库", "导入与更新", "投递条件", "Agent 推荐"],
-            horizontal=True, label_visibility="collapsed", key=_PAGE_KEY,
+            horizontal=True, label_visibility="collapsed", key=_PAGE_KEY, on_change=_clear_eligibility_job,
         )
-    pages = {"岗位库": lambda: render_job_library(_open_imports), "导入与更新": render_imports,
-             "投递条件": render_eligibility, "Agent 推荐": render_agent_recommendations}
+    pages = {
+        "岗位库": lambda: render_job_library(_open_imports),
+        "导入与更新": lambda: render_imports(_open_eligibility),
+        "投递条件": lambda: render_eligibility(
+            job_id=st.session_state.get(_ELIGIBILITY_JOB_KEY),
+            show_page=_clear_eligibility_job,
+        ),
+        "Agent 推荐": render_agent_recommendations,
+    }
     with st.container(key=f"page_{list(pages).index(page)}"):
         pages[page]()
 
