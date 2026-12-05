@@ -211,6 +211,12 @@ class JobDataApiClient:
             "GET", "/api/jobs", JobLibraryPage, params=params
         )
 
+    def get_job(self, job_id: int) -> LibraryJob:
+        job = self._read("GET", f"/api/jobs/{job_id}", LibraryJob)
+        if job.id != job_id:
+            raise BackendResponseError("岗位服务返回的岗位与请求不符，请重试。")
+        return job
+
     def import_manual(self, payload: dict[str, Any]) -> ImportRun:
         return self._read(
             "POST", "/api/imports/manual", ImportRun, json=payload

@@ -26,6 +26,7 @@ job ingestion
 - Current portfolio / product version: `v1.1.0`。
 - Current release line: `main` / `v1.1.0`。
 - PR #14 已 merge into `main`；PR merge commit 为 `16313c1`，merged feature head 为 `bfc3fd5`，merge tree 与 reviewed feature tree 一致。
+- Stage 24 P0 经 [PR #15](https://github.com/luyangzhan111/internscout-agent/pull/15) 合入 `main`（`1cf1b04`），合并后的 Python 与 Docker 验证均通过。
 - FastAPI application metadata version 仍为 `0.1.0`；当前工作区包含 Stage 14–24，尚未发布新版本。
 
 ## 2. Current Stage Status
@@ -45,7 +46,7 @@ job ingestion
 - Stage22: 学历研究生/硕博/并列集合及共同在读范围修复，规则`stage22-rules-v1`；待确认排序支持独立理由/目标/技能/原文，版本`direction-support-v4`兼容v1/v2/v3。三批80岗转回归，新28岗/15主体/280标签先盲标全量复核后四组比较，见`docs/tasks/stage-22-degree-uncertain-ranking.md`及`docs/evaluations/stage22-analysis.md`。
 - Stage23: 学历分支能力与申请人门槛分离，明确学生身份、更高学历及证书状态保守核对；本岗混合/远程形式细化city，范围不明待确认、明确到岗与地域限制仍严格。资格`stage23-rules-v1`，排序继续v4；原108岗/912对转回归，新33岗/16主体/330对先盲标全量复核再四组比较。见`docs/tasks/stage-23-education-work-location.md`及`docs/evaluations/stage23-analysis.md`。
 
-- Stage 24 P0: 本地试用候选。空库提供真实 JD 手动导入和显式演示数据入口，规则推荐默认关闭模型说明，干净数据库上手流程进入 CI。发布范围和验收记录见 `docs/tasks/stage-24-local-pilot.md`。
+- Stage 24: P0 本地试用已合并。收尾候选包含手动导入后的单岗核对、保留按页草稿，以及独立实习月数和每周到岗要求的规则修复（`stage24-rules-v1`）。历史 1,232 对资格回归有 26 对时长结果恢复为原标签，其余四维逐项内容一致；两条真实岗位快照完成三次自动化界面判断。独立首次用户体验及正式 Release 待完成。见 `docs/tasks/stage-24-local-pilot.md`。
 
 ## 3. Current Capabilities
 
@@ -81,7 +82,7 @@ job ingestion
 - `app/eligibility/`：独立规则提取、证据校验和三态比较，不修改技能匹配分数。
 - 毕业届次、学历与在读／取得状态、正式工作经验、城市和可实习时长；固定五项“符合／不符合／待确认”，每项显示原文依据及原因。
 - 偏好不变硬门槛；缺失、含糊、冲突或未支持表达待确认；明确关闭岗位独立阻断。实习可提供时长超过岗位期限上界时需确认能否缩短，不直接拒绝。
-- Stage 17 对待确认返回结构化原因与下一步：个人信息缺失、原文未说明、无法可靠判断、要求冲突；Stage23进一步修复复杂学历分支与混合工作地点，当前版本`stage23-rules-v1`。真实分支、证书状态、远程范围与到岗安排仍只有限解析，不能称全部资格已可靠识别。
+- Stage 17 对待确认返回结构化原因与下一步：个人信息缺失、原文未说明、无法可靠判断、要求冲突；Stage23修复复杂学历分支与混合工作地点。Stage24 收尾版本`stage24-rules-v1`独立比较明确的可实习月数，保留每周到岗原文与核对提醒。真实分支、证书状态、远程范围与到岗安排仍只有限解析。
 - 每次读取岗位当前快照，返回原文字段、字符范围、内容指纹和规则版本；不调用模型或外部招聘网站。页面以会话保存草稿，条件／岗位变化后清除旧结果。
 - `app/recommendations/` 将同一资格检查接入 Agent 推荐，技能分数与资格独立。明确不符合／关闭不推荐、待确认保留；最终才按展示上限截取，摘要说明遗漏数量，排除样例最多 10 条。
 - 推荐默认隔离 mock 与 example.com／example.org／example.net（含子域）示例链接，可显式 `include_samples=true` 体验。随后按规范化 URL、公司和标题跨来源分组；优先已接入官网，保留路径／查询参数／非空网址片段，选取一份主快照判断，不拼接冲突原文。来源差异、各记录时间和读取／隔离／合并／实际判断数量可追溯；岗位库与导入历史不删除或改写记录。
@@ -281,6 +282,8 @@ Docker Compose 当前真实状态：
 
 ## 9. Current Test Baseline
 
+Stage 24 收尾候选（2026-12-05）：完整工作区离线回归 2,466 项通过；历史 1,232 对资格回放及两条真实快照试走见 [Stage 24 验收](docs/tasks/stage-24-local-pilot.md)。主分支 CI 仍以 PR #15 合并结果为准。
+
 Stage 18 目标方向与核心技能验收（2026-11-17，未发布）：
 
 - 新增八类目标方向多选、明确方向不符单列、核心／加分／未分类技能原文证据及确定性排序。开发任务与完整结果见 `docs/tasks/stage-18-recommendation-quality.md`。
@@ -357,7 +360,7 @@ Post-merge `main` validation：
 - Full local rerun collected 710 tests：618 passed，0 failed，92 errors；errors 来自 Windows temporary-directory / SQLite ACL，分类为 CLASS D local environment issue，不是 product regression。
 - Local `docker compose build` 未取得新的成功 evidence；Docker Desktop Linux engine / buildx local access failure 分类为 CLASS D local environment issue，不是 product blocker。
 
-当前稳定 product baseline 是 reviewed Stage 13.5 full regression 的 `710 passed`；不能把 post-merge 本机 environment-limited rerun 表述为 `710 passed`。旧的 `570 passed` 不再作为 current baseline。
+`710 passed` 是正式 Release `v1.1.0` 的历史回归记录。当前主分支 Stage 24 P0 的 GitHub CI Python 为 `2411 passed, 19 skipped`，Docker 构建及启动健康检查通过。收尾候选的最新工程验收见 `docs/tasks/stage-24-local-pilot.md`。
 
 ## 10. Known Limitations and Explicit Non-goals
 

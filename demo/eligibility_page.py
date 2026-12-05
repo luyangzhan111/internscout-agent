@@ -1,5 +1,6 @@
 """Session-only candidate input and evidence-based eligibility results."""
 
+from collections.abc import Callable
 from typing import Any
 
 import streamlit as st
@@ -55,7 +56,7 @@ def _reset_page() -> None:
     st.session_state[_key("page")] = 1
 
 
-def _render_inputs() -> dict[str, Any]:
+def _render_inputs(*, show_filters: bool) -> dict[str, Any]:
     # Separate draft keys survive Streamlit's cleanup of off-page widgets.
     saved = st.session_state.get(_DRAFT_KEY, {})
     for field, default in _FIELDS.items():
@@ -94,6 +95,14 @@ def _render_inputs() -> dict[str, Any]:
             disabled=st.session_state[_key("city_mode")] != "selected", placeholder="深圳，北京",
         )
 
+    if show_filters:
+        _render_filters()
+    draft = {field: st.session_state[_key(field)] for field in _FIELDS}
+    st.session_state[_DRAFT_KEY] = draft
+    return draft
+
+
+def _render_filters() -> None:
     st.subheader("选择本次要判断的岗位")
     left, right = st.columns(2)
     with left:
@@ -109,12 +118,11 @@ def _render_inputs() -> dict[str, Any]:
             placeholder="全部状态",
         )
     st.number_input("岗位页码", min_value=1, step=1, key=_key("page"))
-    draft = {field: st.session_state[_key(field)] for field in _FIELDS}
-    st.session_state[_DRAFT_KEY] = draft
-    return draft
 
 
-def render_eligibility() -> None:
+def render_eligibility(
+    *, job_id: int | None = None, show_page: Callable[[], None] | None = None,
+) -> None:
     page_heading(
         "03 / CHECK",
         "先核对条件，再决定投递",
@@ -122,42 +130,55 @@ def render_eligibility() -> None:
     )
     st.info(
         "仅检查毕业届次、学历、正式工作经验、城市和实习时长五类明确条件。"
+        "实习时长按月数比较，每周到岗安排仍需核对原文。"
         "“待确认”不等于通过；“符合”也不代表满足全部招聘要求或保证录用。"
     )
+    focused = job_id is not None
+    if focused and show_page is not None:
+        st.button("返回按页判断", on_click=show_page)
     with st.container(border=True, key="panel_eligibility_inputs"):
         st.subheader("你的投递条件")
-        draft = _render_inputs()
-    st.button("刷新当前页岗位", key="eligibility_refresh_jobs")
+        draft = _render_inputs(show_filters=not focused)
+    st.button("刷新岗位" if focused else "刷新当前页岗位", key="eligibility_refresh_jobs")
     try:
-        jobs_page = JobDataApiClient.from_env().list_jobs(
-            source=draft["source"], status=draft["status"], page=draft["page"], page_size=20
-        )
+        client = JobDataApiClient.from_env()
+        if job_id is not None:
+            job = client.get_job(job_id)
+            jobs = [job]
+            st.caption("本次只判断刚导入的岗位。")
+            job_heading(job.title, job.company, job.city)
+        else:
+            jobs_page = client.list_jobs(
+                source=draft["source"], status=draft["status"], page=draft["page"], page_size=20
+            )
+            jobs = jobs_page.items
+            st.caption(
+                f"本次只判断当前页 {len(jobs)} 个岗位（每页最多 20 个）；"
+                f"筛选结果共 {jobs_page.total} 个，第 {jobs_page.page} / {jobs_page.pages} 页。"
+            )
+            with st.expander("查看本页待判断岗位"):
+                for job in jobs:
+                    st.text(f"{job.title} ｜ {job.company} ｜ {job.city}")
     except (DemoClientError, ValueError) as exc:
         st.session_state.pop(_RESULT_KEY, None)
         st.error(str(exc))
         return
 
-    jobs = jobs_page.items
-    context = {"draft": draft, "jobs": [job_snapshot(job) for job in jobs]}
+    context = {"draft": draft, "job_id": job_id, "jobs": [job_snapshot(job) for job in jobs]}
     cached = st.session_state.get(_RESULT_KEY)
     if cached is not None and cached["context"] != context:
         st.session_state.pop(_RESULT_KEY, None)
         st.info("填写条件、筛选或当前岗位内容已变化，上次判断已隐藏，请重新判断。")
 
-    st.caption(
-        f"本次只判断当前页 {len(jobs)} 个岗位（每页最多 20 个）；"
-        f"筛选结果共 {jobs_page.total} 个，第 {jobs_page.page} / {jobs_page.pages} 页。"
-    )
     if any(is_sample_record(job.source, job.source_url) for job in jobs):
-        st.warning("当前页包含样例岗位，仅供演示，不代表真实招聘机会。")
-    with st.expander("查看本页待判断岗位"):
-        for job in jobs:
-            st.text(f"{job.title} ｜ {job.company} ｜ {job.city}")
+        scope = "本次选择" if focused else "当前页"
+        st.warning(f"{scope}包含样例岗位，仅供演示，不代表真实招聘机会。")
     if not jobs:
         st.session_state.pop(_RESULT_KEY, None)
         st.info("当前页没有岗位，请调整来源、状态或页码。")
 
-    if st.button(f"判断当前页的 {len(jobs)} 个岗位", type="primary", disabled=not jobs):
+    action = "判断这个岗位" if focused else f"判断当前页的 {len(jobs)} 个岗位"
+    if st.button(action, type="primary", disabled=not jobs):
         st.session_state.pop(_RESULT_KEY, None)
         try:
             profile = build_eligibility_profile(**{
@@ -176,11 +197,11 @@ def render_eligibility() -> None:
 
     cached = st.session_state.get(_RESULT_KEY)
     if cached is not None:
-        _render_response(cached["response"])
+        _render_response(cached["response"], focused=focused)
 
 
-def _render_response(response: EligibilityResponse) -> None:
-    st.subheader("当前页判断结果")
+def _render_response(response: EligibilityResponse, *, focused: bool) -> None:
+    st.subheader("岗位判断结果" if focused else "当前页判断结果")
     st.caption(f"判断时间：{format_timestamp(response.assessed_at)}")
     columns = st.columns(3)
     for column, status in zip(columns, ("met", "not_met", "unknown")):

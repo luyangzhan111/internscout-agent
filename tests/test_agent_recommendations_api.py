@@ -98,7 +98,7 @@ def test_stage23_degree_branches_and_hybrid_evidence_reach_agent_cards(api):
     assert checks["city"]["status"] == "unknown"
     assert checks["city"]["unknown_reason"] == "interpretation_uncertain"
     assert checks["city"]["next_step"]
-    assert card["eligibility"]["rules_version"] == "stage23-rules-v1"
+    assert card["eligibility"]["rules_version"] == "stage24-rules-v1"
     assert any("线上线下结合" in q["text"] for q in checks["city"]["evidence"])
     for check in checks.values():
         for quote in check["evidence"]:

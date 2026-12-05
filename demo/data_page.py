@@ -156,7 +156,7 @@ def _render_run(run: ImportRun) -> None:
         st.text(error)
 
 
-def render_imports() -> None:
+def render_imports(open_eligibility: Callable[[int], None] | None = None) -> None:
     page_heading(
         "02 / IMPORT",
         "把机会整理进你的岗位库",
@@ -176,7 +176,17 @@ def render_imports() -> None:
         st.subheader("最近一次操作结果")
         last_run = st.session_state["last_import_run"]
         _render_run(last_run)
-        if last_run.job_ids:
+        if (
+            open_eligibility is not None
+            and last_run.source == "manual"
+            and last_run.status == "succeeded"
+            and len(last_run.job_ids) == 1
+        ):
+            st.button(
+                "核对这个岗位的投递条件", type="primary",
+                on_click=open_eligibility, args=(last_run.job_ids[0],),
+            )
+        elif last_run.job_ids:
             st.caption("接下来，前往「投递条件」填写已知条件并查看岗位原文依据。")
 
     st.subheader("近期导入 / 刷新记录")

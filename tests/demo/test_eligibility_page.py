@@ -40,6 +40,7 @@ def _result(job):
 def _start(monkeypatch, *, full_app=False):
     state = {"jobs": [_job()], "list_fails": False, "response_job": None, "check_updates": []}
     requests = []
+    imported_job = dict(_job(), id=37, title="刚导入的实习岗位", source_url="https://careers.fixture.test/jobs/37")
 
     def handler(request):
         requests.append(request)
@@ -50,8 +51,21 @@ def _start(monkeypatch, *, full_app=False):
                 "items": state["jobs"], "total": 25, "page": int(request.url.params["page"]),
                 "page_size": 20, "pages": 2,
             })
+        if request.url.path == "/api/jobs/37":
+            return httpx.Response(200, json=imported_job)
+        if request.url.path == "/api/imports":
+            return httpx.Response(200, json=[])
+        if request.url.path == "/api/imports/manual":
+            return httpx.Response(200, json={
+                "id": 1, "source": "manual", "status": "succeeded",
+                "started_at": "2026-11-12T01:00:00", "finished_at": "2026-11-12T01:00:01",
+                "created_count": 1, "updated_count": 0, "unchanged_count": 0,
+                "failed_count": 0, "complete": True, "job_ids": [37],
+            })
         if request.url.path == "/api/eligibility/evaluate":
             jobs = [state["response_job"]] if state["response_job"] else state["jobs"]
+            if json.loads(request.content)["job_ids"] == [imported_job["id"]]:
+                jobs = [imported_job]
             items = [_result(job) for job in jobs]
             for result in items:
                 for check, updates in zip(result["checks"], state["check_updates"]):
@@ -87,6 +101,47 @@ def _widget(widgets, label):
 def _evaluate(app):
     next(button for button in app.button if button.label.startswith("判断当前页")).click().run()
     assert not app.exception
+
+
+def test_manual_import_checks_only_the_saved_job_and_preserves_page_draft(monkeypatch):
+    app, _, requests = _start(monkeypatch, full_app=True)
+    _widget(app.selectbox, "岗位来源").set_value("manual").run()
+    _widget(app.number_input, "岗位页码").set_value(2).run()
+    _widget(app.text_input, "毕业年份（可选）").set_value("2027").run()
+    _evaluate(app)
+
+    app.radio[0].set_value("导入与更新").run()
+    for label, value in {
+        "岗位名称 *": "刚导入的实习岗位", "公司 *": "示例公司", "城市 *": "深圳",
+        "岗位来源链接 *": "https://careers.fixture.test/jobs/37",
+    }.items():
+        _widget(app.text_input, label).set_value(value)
+    app.text_area[0].set_value("2027届，本科及以上，至少实习6个月。")
+    _widget(app.button, "保存 / 更新岗位").click().run()
+
+    start = len(requests)
+    _widget(app.button, "核对这个岗位的投递条件").click().run()
+    assert not app.exception
+    assert app.radio[0].value == "投递条件"
+    assert [request.url.path for request in requests[start:]] == ["/api/jobs/37"]
+    assert not app.metric and not app.number_input
+    assert any("刚导入的实习岗位" in item.value for item in app.markdown)
+    _widget(app.button, "判断这个岗位").click().run()
+    assert not app.exception
+    evaluated = [request for request in requests[start:] if request.method == "POST"]
+    assert len(evaluated) == 1 and evaluated[0].url.path == "/api/eligibility/evaluate"
+    payload = json.loads(evaluated[0].content)
+    assert payload["job_ids"] == [37]
+    assert payload["profile"]["graduation_year"] == 2027
+    assert app.get("link_button")[0].proto.url == "https://careers.fixture.test/jobs/37"
+
+    _widget(app.button, "返回按页判断").click().run()
+    assert not app.exception and not app.metric
+    assert _widget(app.number_input, "岗位页码").value == 2
+    assert _widget(app.selectbox, "岗位来源").value == "manual"
+    assert _widget(app.text_input, "毕业年份（可选）").value == "2027"
+    assert requests[-1].url.path == "/api/jobs"
+    assert dict(requests[-1].url.params)["page"] == "2"
 
 
 def test_current_page_only_blank_input_and_plain_text_evidence(monkeypatch):

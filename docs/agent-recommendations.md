@@ -1,6 +1,6 @@
 # Agent 推荐：技能、投递条件与原文依据
 
-Stage 16–18 为当前工作区实现，尚未发布新版本。[推荐任务与验收](tasks/stage-16-agent-eligibility-recommendations.md) · [可信推荐基础版](tasks/stage-17-trustworthy-recommendations.md) · [目标方向与核心技能](tasks/stage-18-recommendation-quality.md)。
+Stage 16–18 已随 Stage 24 P0 合入主分支。[推荐任务与验收](tasks/stage-16-agent-eligibility-recommendations.md) · [可信推荐基础版](tasks/stage-17-trustworthy-recommendations.md) · [目标方向与核心技能](tasks/stage-18-recommendation-quality.md)。
 
 ## 使用
 
@@ -99,6 +99,8 @@ Stage22当前版本为`direction-support-v4`，每个推荐/方向排除卡片�
 “排序参考”只帮助决定先核对哪一岗，不把待确认变成符合/明确无关。通用语言/框架、裸基座研究、整理研发材料、AI工具使用、同事或偏好不能冒充本岗研发支持；真正开发/训练后整理记录可保留线索。所有待确认仍在完整候选池，原总分与分母未改。模型工具返回同一已验证支持，不能重排；原文与排序理由由界面直接显示，内部字段不进入AI补充文字。[四组验证与剩余问题](evaluations/stage22-analysis.md)分别记录学历恢复和排序收益。
 
 Stage23资格版本更新为`stage23-rules-v1`，排序继续使用`direction-support-v4`。学历能力分支不再错误缩窄共同招募范围，明确学生身份仍核对；混合工作地点的异地权限不明时保留待确认，明确到岗/远程地域限制仍严格。卡片的条件详情、待确认下一步和原文依据直接显示分支备注与本岗工作形式。没有增加候选人输入项，也未改变方向判断、技能分类或排序公式。城市修复可能让更多岗位进入方向检查，这不代表新增岗位已符合全部条件。[规则说明](application-eligibility.md#stage23-学历分支与工作地点)。
+
+Stage24 收尾版本为`stage24-rules-v1`，共享单岗判断的实习月数修复。独立的每周到岗要求保留原文和核对提醒，明确月数不足会进入资格排除。月数符合时仍需核对实际到岗安排。排序版本继续使用`direction-support-v4`。[规则说明](application-eligibility.md)。
 
 Stage 17 返回 `data_scope`（`total_records / sample_records_excluded / duplicate_records_collapsed / include_samples`）以及已返回推荐／排除岗位的 `duplicate_groups`。重复组包含 `primary_job_id`、`sources`、`has_conflict` 和 `selection_reason`；来源信息保留岗位编号、来源、链接、状态与时间。旧响应缺少范围字段时不推断其已完成隔离。
 

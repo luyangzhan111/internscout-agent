@@ -212,6 +212,48 @@ def test_uncertain_clause_blocks_pass_and_keeps_valid_source_evidence():
     assert item.unknown_reason == "interpretation_uncertain"
 
 
+@pytest.mark.parametrize("description", [
+    "实习至少3个月；实习每周5天",
+    "实习至少3个月，每周到岗5天",
+    "每周能够实习4天及以上，连续实习3个月及以上",
+    "实习至少3个月且每周到岗5天",
+    "每周到岗5天并且实习至少3个月",
+    "实习时长3至6个月；实习每周5天",
+    "Internship duration: at least 3 months and 5 days per week",
+])
+@pytest.mark.parametrize("months,expected", [(2, "not_met"), (3, "met"), (4, "met"), (None, "unknown")])
+def test_independent_attendance_cannot_hide_a_clear_monthly_shortfall(description, months, expected):
+    job = make_job(description)
+    result = evaluate_eligibility(job, EligibilityProfile(internship_months=months))
+    item = next(c for c in result.checks if c.dimension == "internship_duration")
+    assert item.status == expected
+    assert result.overall == ("not_met" if expected == "not_met" else "unknown")
+    assert len(item.evidence) == 2
+    assert all(job.description[span.start:span.end] == span.text for span in item.evidence)
+    assert any("每周到岗天数尚未核对" in note for note in item.notes)
+    if months is None:
+        assert item.unknown_reason == "candidate_missing"
+    elif expected == "met":
+        assert "月数符合" in item.reason and "每周到岗要求尚未确认" in item.reason
+        assert item.unknown_reason is None
+    else:
+        assert "低于" in item.reason and item.unknown_reason is None
+
+
+@pytest.mark.parametrize("description", [
+    "实习至少3个月或实习每周5天",
+    "实习至少3个月，或每周到岗5天",
+    "实习至少3个月；实习每周5天；实习时长另议",
+    "实习至少3个月；实习每周5天；实习最多2个月",
+    "实习每周5天",
+    "实习时长3至6个月；实习每周5天",
+])
+def test_duration_retains_uncertainty_for_alternatives_conflicts_and_upper_bound(description):
+    months = 7 if description.startswith("实习时长3至6个月") else 1
+    result = evaluate_eligibility(make_job(description), EligibilityProfile(internship_months=months))
+    assert next(c for c in result.checks if c.dimension == "internship_duration").status == "unknown"
+
+
 @pytest.mark.parametrize("mutation", ["wrong_text", "wrong_field", "missing", "wrong_offset"])
 def test_invalid_citations_cannot_pass_or_display_fabricated_evidence(mutation):
     job = make_job("🎓2027届")

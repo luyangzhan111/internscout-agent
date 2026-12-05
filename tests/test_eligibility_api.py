@@ -103,6 +103,20 @@ def test_update_recomputes_decision_and_quotes(api):
                for check in after["checks"] if check["status"] != "unknown")
 
 
+def test_monthly_shortfall_remains_a_blocker_when_attendance_is_unknown(api):
+    client, _ = api
+    job_id = import_job(client, description="2027届；本科及以上；工作经验不限；实习至少3个月且每周到岗5天。")
+    for months, expected in [(2, "not_met"), (4, "met")]:
+        result = evaluate(client, [job_id], dict(PROFILE, internship_months=months)).raise_for_status().json()["items"][0]
+        assert result["overall"] == expected
+        item = next(check for check in result["checks"] if check["dimension"] == "internship_duration")
+        assert item["status"] == expected
+        assert [span["text"] for span in item["evidence"]] == ["实习至少3个月", "每周到岗5天"]
+        assert "每周到岗" in item["reason"]
+        assert_exact_evidence(result)
+        assert bool(result["blocking_reasons"]) == (months == 2)
+
+
 def test_unknown_missing_candidate_and_closed_status(api):
     client, _ = api
     job_id = import_job(client, description="负责开发和协作。")
@@ -138,7 +152,7 @@ def test_unknown_cause_and_next_step_are_serialized_without_changing_decisions(
     assert item["status"] == result["overall"] == "unknown"
     assert item["unknown_reason"] == category
     assert action in item["next_step"]
-    assert result["rules_version"] == "stage23-rules-v1"
+    assert result["rules_version"] == "stage24-rules-v1"
     assert_exact_evidence(result)
 
 

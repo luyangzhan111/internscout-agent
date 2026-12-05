@@ -55,6 +55,34 @@ _UNIT = r"(?:个?月|年|months?|years?)"
 _DURATION = re.compile(rf"(?P<number>{_NUMBER})\s*\+?\s*(?P<unit>{_UNIT})", re.I)
 _RANGE = re.compile(rf"(?P<first>{_NUMBER})\s*(?P<unit1>{_UNIT})?\s*(?:[-–—~～至到]|\bto\b)\s*(?P<second>{_NUMBER})\s*(?P<unit2>{_UNIT})", re.I)
 
+# Only standalone, explicit requirements may be compared independently of
+# attendance. Keep exceptions, alternatives and more complex wording uncertain.
+_LIST_PREFIX = r"(?:[-•]\s*|\d{1,2}[、.]\s*)?"
+_ATTENDANCE = re.compile(
+    _LIST_PREFIX + r"(?:实习(?:要求|安排)?\s*[:：]?\s*)?每周\s*"
+    r"(?:须|需|必须|能(?:够)?|可|保证)?\s*(?:至少|不少于|不低于)?\s*"
+    r"(?:到岗|实习|出勤)?\s*(?:至少|不少于|不低于)?\s*"
+    r"[1-7一二两三四五六七]\s*天(?:及?以上)?"
+    r"|" + _LIST_PREFIX + r"(?:internship\s*[:：]?\s*)?(?:at\s+least\s+)?"
+    r"[1-7]\s+days?\s+per\s+week", re.I,
+)
+_SIMPLE_DURATION = re.compile(
+    _LIST_PREFIX + r"(?:能(?:够)?|可)?\s*(?:连续|线下|现场)?\s*(?:实习(?:时长|期限|时间|期)?\s*[:：]?\s*)?"
+    rf"(?:(?:至少|不少于|不低于|最多|不超过|不多于|至多)\s*(?:实习)?\s*{_NUMBER}\s*{_UNIT}"
+    rf"|{_NUMBER}\s*{_UNIT}\s*(?:及?以上|及?以下|以内|起)"
+    rf"|{_NUMBER}\s*(?:{_UNIT})?\s*[-–—~～至到]\s*{_NUMBER}\s*{_UNIT})\s*(?:实习)?"
+    r"|" + _LIST_PREFIX + r"(?:internship(?:\s+duration)?\s*[:：]?\s*)?"
+    rf"(?:at\s+least|at\s+most|minimum|maximum|up\s+to)\s+{_NUMBER}\s+{_UNIT}", re.I,
+)
+
+
+def is_standalone_attendance(text: str) -> bool:
+    return _ATTENDANCE.fullmatch(text.strip()) is not None
+
+
+def is_standalone_duration(text: str) -> bool:
+    return _SIMPLE_DURATION.fullmatch(text.strip()) is not None
+
 
 def normalize_city(value: str) -> str | None:
     """Canonicalize only explicitly supported city names and aliases."""
@@ -391,6 +419,23 @@ def _duration(text: str, evidence: EvidenceSpan, dimension: str) -> ConditionRul
                  min_months=None if maximum else months, max_months=months if maximum else None)
 
 
+def _internship_duration_rules(text: str, evidence: EvidenceSpan) -> list[ConditionRule]:
+    """Split a simple explicit AND into two independently cited requirements."""
+    conjunctions = list(re.finditer(r"\s*(?:并且|且|同时|\band\b)\s*", text, re.I))
+    if len(conjunctions) == 1:
+        conjunction = conjunctions[0]
+        left, right = text[:conjunction.start()], text[conjunction.end():]
+        if ((is_standalone_duration(left) and is_standalone_attendance(right)) or
+                (is_standalone_attendance(left) and is_standalone_duration(right))):
+            return [
+                _duration(left, EvidenceSpan(field=evidence.field, text=left,
+                          start=evidence.start, end=evidence.start + len(left)), "internship_duration"),
+                _duration(right, EvidenceSpan(field=evidence.field, text=right,
+                          start=evidence.start + conjunction.end(), end=evidence.end), "internship_duration"),
+            ]
+    return [_duration(text, evidence, "internship_duration")]
+
+
 def _city(text: str, evidence: EvidenceSpan, *, structured: bool) -> ConditionRule:
     if re.search(r"(?:城市|地点)\s*[:：]?\s*不限|不限(?:城市|地点)|any\s+(?:city|location)", text, re.I):
         return _unrestricted("city", evidence)
@@ -526,10 +571,12 @@ def extract_conditions(job: JobRead) -> list[ConditionRule]:
                     rules.append(_degree(degree_text, _span(field, source, start, degree_joins.get(start, end))))
             if _EXPERIENCE.search(text):
                 rules.append(_duration(text, evidence, "experience"))
-            if _INTERNSHIP.search(text) and not _EXPERIENCE.search(text) and (
-                _DURATION.search(text) or re.search(r"时长|期限|至少|最多|每周|不限|duration|months?|years?", text, re.I)
+            if not _EXPERIENCE.search(text) and (
+                (_INTERNSHIP.search(text) and (
+                    _DURATION.search(text) or re.search(r"时长|期限|至少|最多|每周|不限|duration|months?|years?|per\s+week", text, re.I)
+                )) or (is_standalone_attendance(text) and (_INTERNSHIP.search(job.title) or _INTERNSHIP.search(source)))
             ):
-                rules.append(_duration(text, evidence, "internship_duration"))
+                rules.extend(_internship_duration_rules(text, evidence))
             elif previous is not None and _DURATION.search(text):
                 previous_start, previous_end = previous
                 prefix = source[previous_start:previous_end]
